@@ -641,6 +641,11 @@ export function generateMoneyboxxLapPDReportHTML(data: PDReportPrintData): strin
       <td style="border: 1px solid #000; padding: 5px 8px; font-weight: bold;">Neighbor Feedback</td>
       <td style="border: 1px solid #000; padding: 5px 8px; text-align: justify;">${businessNeighborFeedback}</td>
     </tr>
+    ${data.feedbackCallNote ? `
+    <tr>
+      <td style="border: 1px solid #000; padding: 5px 8px; font-weight: bold;">Feedback Call</td>
+      <td style="border: 1px solid #000; padding: 5px 8px; text-align: justify;">${data.feedbackCallNote}</td>
+    </tr>` : ''}
     <tr>
       <td style="border: 1px solid #000; padding: 5px 8px; font-weight: bold;">Business Status</td>
       <td style="border: 1px solid #000; padding: 5px 8px;">${caseStatus}</td>

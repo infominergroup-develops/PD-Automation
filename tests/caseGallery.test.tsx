@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CaseGalleryModal } from '../src/components/pd/CaseGalleryModal';
-import { countCases, isCaseClosed, sortLatestFirst } from '../src/components/pd/caseList';
+import { caseMonth, countCases, formatCaseMonth, isCaseClosed, sortLatestFirst } from '../src/components/pd/caseList';
 import type { GalleryApplicant } from '../src/types/applicant';
 
 const makeCase = (overrides: Partial<GalleryApplicant>): GalleryApplicant => ({
@@ -70,6 +70,13 @@ describe('case list helpers', () => {
   it('sorts the most recently updated first', () => {
     expect(sortLatestFirst(cases).map((c) => c.applicantName)).toEqual(['Bilal Khan', 'Chetan Rao', 'Asha Verma']);
   });
+
+  it('files a case under the month it was created, falling back to other dates', () => {
+    expect(caseMonth(makeCase({ createdAt: '2026-11-15T10:00:00', updatedAt: '2026-12-02T10:00:00' }))).toBe('2026-11');
+    expect(caseMonth(makeCase({ createdAt: '', updatedAt: '2026-12-02T10:00:00' }))).toBe('2026-12');
+    expect(caseMonth(makeCase({ createdAt: 'not a date', updatedAt: '' }))).toBe('');
+    expect(formatCaseMonth('2026-11')).toBe('Nov 2026');
+  });
 });
 
 describe('CaseGalleryModal', () => {
@@ -79,6 +86,7 @@ describe('CaseGalleryModal', () => {
     expect(html.indexOf('Chetan Rao')).toBeLessThan(html.indexOf('Asha Verma'));
     expect(html).toContain('Prepared by: <span class="font-bold text-[#2d3e50]">Priya</span>');
     expect(html).toContain('Open (2)');
+    expect(html).toContain('All months');
   });
 
   it('shows a risk badge only for cases with a saved risk score', () => {
