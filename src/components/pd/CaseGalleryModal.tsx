@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCheck, CheckCircle2, RotateCcw, Search, Trash2, UserCheck, Users, X, Zap } from 'lucide-react';
 import type { GalleryApplicant } from '../../types/applicant';
-import { UNRECORDED_PREPARER, countCases, isCaseClosed, sortLatestFirst } from './caseList';
+import { UNRECORDED_PREPARER, caseMonth, countCases, formatCaseMonth, isCaseClosed, sortLatestFirst } from './caseList';
 
 type StatusFilter = 'ALL' | 'OPEN' | 'CLOSED';
 
@@ -34,6 +34,17 @@ export const CaseGalleryModal: React.FC<CaseGalleryModalProps> = ({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [preparedByFilter, setPreparedByFilter] = useState('ALL');
+  const [monthFilter, setMonthFilter] = useState('ALL');
+
+  // Months that have cases, newest first, with their case counts
+  const monthCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    applicants.forEach((app) => {
+      const month = caseMonth(app);
+      if (month) counts.set(month, (counts.get(month) || 0) + 1);
+    });
+    return [...counts.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  }, [applicants]);
 
   const { open: openCasesCount, closed: closedCasesCount } = useMemo(() => countCases(applicants), [applicants]);
 
@@ -52,6 +63,7 @@ export const CaseGalleryModal: React.FC<CaseGalleryModalProps> = ({
     if (statusFilter !== 'ALL') list = list.filter((app) => isCaseClosed(app) === (statusFilter === 'CLOSED'));
     if (preparedByFilter !== 'ALL')
       list = list.filter((app) => (app.preparedBy || UNRECORDED_PREPARER) === preparedByFilter);
+    if (monthFilter !== 'ALL') list = list.filter((app) => caseMonth(app) === monthFilter);
     const query = searchQuery.trim().toLowerCase();
     if (query) {
       list = list.filter((app) =>
@@ -61,7 +73,7 @@ export const CaseGalleryModal: React.FC<CaseGalleryModalProps> = ({
       );
     }
     return sortLatestFirst(list);
-  }, [applicants, statusFilter, preparedByFilter, searchQuery]);
+  }, [applicants, statusFilter, preparedByFilter, monthFilter, searchQuery]);
 
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -104,6 +116,21 @@ export const CaseGalleryModal: React.FC<CaseGalleryModalProps> = ({
                 </button>
               )}
             </div>
+
+            {/* Month Filter */}
+            <select
+              value={monthFilter}
+              onChange={(e) => setMonthFilter(e.target.value)}
+              aria-label="Filter cases by month"
+              className="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-[#2d3e50] focus:outline-none focus:ring-2 focus:ring-[#eb8a23]"
+            >
+              <option value="ALL">All months</option>
+              {monthCounts.map(([month, count]) => (
+                <option key={month} value={month}>
+                  {formatCaseMonth(month)} ({count})
+                </option>
+              ))}
+            </select>
 
             {/* Filter Pills */}
             <div className="flex items-center gap-1.5 bg-slate-200/80 p-1 rounded-xl text-xs font-bold">

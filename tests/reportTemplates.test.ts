@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { describeCurrentObligation, describeStaffCount, getReportHTMLForData, isProvided, reportPhotoSections, toReportContacts, type PDReportPrintData } from '../src/utils/pdReportPrinter';
+import {
+  describeCurrentObligation,
+  describeStaffCount,
+  getReportHTMLForData,
+  isProvided,
+  reportPhotoSections,
+  toReportContacts,
+  type PDReportPrintData,
+} from '../src/utils/pdReportPrinter';
 import { generateAbhiyanPDReportHTML, generateAmbitPDReportHTML } from '../src/utils/templates/abhiyanTemplate';
 import { generateGodrejPDReportHTML } from '../src/utils/templates/godrejTemplate';
 import { generateMoneyboxxLapPDReportHTML } from '../src/utils/templates/moneyboxxLapTemplate';
@@ -26,6 +34,15 @@ const ALL_TEMPLATES: Record<string, (data: PDReportPrintData) => string> = {
   ...TEMPLATES,
   ambitSalaried: generateAmbitSalariedPDReportHTML,
 };
+
+// Lenders whose reports print the feedback call note
+const FEEDBACK_CALL_TEMPLATES = new Set([
+  generateMoneyboxxPDReportHTML,
+  generateMoneyboxxLapPDReportHTML,
+  generateAbhiyanPDReportHTML,
+  generateAmbitPDReportHTML,
+  generateAmbitSalariedPDReportHTML,
+]);
 
 const minimalReport = { applicantName: 'Asha Verma' } as PDReportPrintData;
 
@@ -70,12 +87,26 @@ describe.each(Object.entries(ALL_TEMPLATES))('%s report template', (_name, gener
     expect(visibleText(generate(fullReport))).toContain('Asha Verma');
   });
 
+  it('prints the feedback call note only when one is given', () => {
+    const note = "Feedback call could not be completed as the applicant's number was unreachable.";
+    expect(visibleText(generate({ ...minimalReport, feedbackCallNote: note })).includes(note)).toBe(
+      FEEDBACK_CALL_TEMPLATES.has(generate),
+    );
+    expect(visibleText(generate(minimalReport))).not.toContain('Feedback Call');
+  });
+
   it('prints an additional address only when one is given', () => {
-    const withAddress = { ...minimalReport, businessAddress: 'Shop 4, Agra', additionalAddresses: [' ', 'Godown 7, Mathura'] };
+    const withAddress = {
+      ...minimalReport,
+      businessAddress: 'Shop 4, Agra',
+      additionalAddresses: [' ', 'Godown 7, Mathura'],
+    };
     const text = visibleText(generate(withAddress));
     expect(text).toContain('Additional Address Godown 7, Mathura');
     expect(text.indexOf('Shop 4, Agra')).toBeLessThan(text.indexOf('Godown 7, Mathura'));
-    expect(visibleText(generate({ ...minimalReport, additionalAddresses: ['', '  '] }))).not.toContain('Additional Address');
+    expect(visibleText(generate({ ...minimalReport, additionalAddresses: ['', '  '] }))).not.toContain(
+      'Additional Address',
+    );
   });
 });
 
@@ -194,8 +225,14 @@ describe('form fields reach the report rows that display them', () => {
 
 describe('cover page branding', () => {
   const coverOf = (html: string) => html.slice(html.indexOf('<div class="exec-page">'), html.indexOf('Cover Page'));
-  const mahesh = { ...fullReport, companyHeader: { id: 'mahesh', name: 'Mahesh & Company', cin: '', designation: '', address: '' } };
-  const infominer = { ...fullReport, companyHeader: { id: 'infominers', name: 'Infominer Services Pvt. Ltd.', cin: '', designation: '', address: '' } };
+  const mahesh = {
+    ...fullReport,
+    companyHeader: { id: 'mahesh', name: 'Mahesh & Company', cin: '', designation: '', address: '' },
+  };
+  const infominer = {
+    ...fullReport,
+    companyHeader: { id: 'infominers', name: 'Infominer Services Pvt. Ltd.', cin: '', designation: '', address: '' },
+  };
 
   it.each(Object.entries(ALL_TEMPLATES))('%s: Mahesh & Company gets its own logo and name', (_name, generate) => {
     const cover = coverOf(generate(mahesh));
@@ -220,19 +257,28 @@ describe('Tata / SBFC net profit (A − B)', () => {
     { particulars: 'Travel', monthly: 3500, yearly: 42000 },
   ];
   // The Financials tab derives its own figure (COGS margin + operating expenses); it must not leak into this row
-  const data = { ...fullReport, itemizedSales: sales, itemizedExpenses: expenses, netProfitMonthly: 150000, netProfitYearly: 1800000 } as PDReportPrintData;
+  const data = {
+    ...fullReport,
+    itemizedSales: sales,
+    itemizedExpenses: expenses,
+    netProfitMonthly: 150000,
+    netProfitYearly: 1800000,
+  } as PDReportPrintData;
 
-  it.each([['tata', generateTataCapitalPDReportHTML], ['sbfc', generateSbfcPDReportHTML]])(
-    '%s prints sales minus the listed expenses for both month and year',
-    (_name, generate) => {
-      const html = generate(data);
-      const row = html.slice(html.indexOf('Net Profit Per month (A - B - C)'), html.indexOf('Net Profit Per month (A - B - C)') + 600);
-      // No purchases in this data, so net profit = sales − operating expenses
-      expect(row).toContain('₹81,300');
-      expect(row).toContain('₹9,75,600');
-      expect(row).not.toContain('₹18,00,000');
-    },
-  );
+  it.each([
+    ['tata', generateTataCapitalPDReportHTML],
+    ['sbfc', generateSbfcPDReportHTML],
+  ])('%s prints sales minus the listed expenses for both month and year', (_name, generate) => {
+    const html = generate(data);
+    const row = html.slice(
+      html.indexOf('Net Profit Per month (A - B - C)'),
+      html.indexOf('Net Profit Per month (A - B - C)') + 600,
+    );
+    // No purchases in this data, so net profit = sales − operating expenses
+    expect(row).toContain('₹81,300');
+    expect(row).toContain('₹9,75,600');
+    expect(row).not.toContain('₹18,00,000');
+  });
 });
 
 describe('Tata / SBFC income sheet: gross profit from purchases', () => {
@@ -244,21 +290,27 @@ describe('Tata / SBFC income sheet: gross profit from purchases', () => {
     totalPurchasesYearly: 2400000,
   } as PDReportPrintData;
 
-  it.each([['tata', generateTataCapitalPDReportHTML], ['sbfc', generateSbfcPDReportHTML]])(
-    '%s shows purchases, gross profit with margin, and net profit with net margin',
-    (_name, generate) => {
-      const html = generate(data);
-      const gp = html.slice(html.indexOf('Gross Profit (A - B)'), html.indexOf('Gross Profit (A - B)') + 600);
-      expect(gp).toContain('₹3,00,000'); // 500,000 − 200,000
-      expect(gp).toContain('₹36,00,000'); // 6,000,000 − 2,400,000
-      expect(gp).toContain('Gross Margin: 60%');
-      const purch = html.slice(html.indexOf('Purchases / Cost of Goods Sold (B)'), html.indexOf('Purchases / Cost of Goods Sold (B)') + 600);
-      expect(purch).toContain('₹2,00,000');
-      const np = html.slice(html.indexOf('Net Profit Per month (A - B - C)'), html.indexOf('Net Profit Per month (A - B - C)') + 600);
-      expect(np).toContain('₹2,00,000'); // 300,000 gross − 100,000 expenses
-      expect(np).toContain('Net Margin: 40%');
-    },
-  );
+  it.each([
+    ['tata', generateTataCapitalPDReportHTML],
+    ['sbfc', generateSbfcPDReportHTML],
+  ])('%s shows purchases, gross profit with margin, and net profit with net margin', (_name, generate) => {
+    const html = generate(data);
+    const gp = html.slice(html.indexOf('Gross Profit (A - B)'), html.indexOf('Gross Profit (A - B)') + 600);
+    expect(gp).toContain('₹3,00,000'); // 500,000 − 200,000
+    expect(gp).toContain('₹36,00,000'); // 6,000,000 − 2,400,000
+    expect(gp).toContain('Gross Margin: 60%');
+    const purch = html.slice(
+      html.indexOf('Purchases / Cost of Goods Sold (B)'),
+      html.indexOf('Purchases / Cost of Goods Sold (B)') + 600,
+    );
+    expect(purch).toContain('₹2,00,000');
+    const np = html.slice(
+      html.indexOf('Net Profit Per month (A - B - C)'),
+      html.indexOf('Net Profit Per month (A - B - C)') + 600,
+    );
+    expect(np).toContain('₹2,00,000'); // 300,000 gross − 100,000 expenses
+    expect(np).toContain('Net Margin: 40%');
+  });
 });
 
 describe('Abhiyan met person during visit', () => {
@@ -300,7 +352,10 @@ describe('Abhiyan net disposal income', () => {
       netProfitYearly: 1800000,
     } as PDReportPrintData;
     const html = generateAbhiyanPDReportHTML(data);
-    const npRow = html.slice(html.indexOf('Net Profit Per month(A- B)'), html.indexOf('Net Profit Per month(A- B)') + 400);
+    const npRow = html.slice(
+      html.indexOf('Net Profit Per month(A- B)'),
+      html.indexOf('Net Profit Per month(A- B)') + 400,
+    );
     expect(npRow).toContain('81,300');
     expect(npRow).toContain('9,75,600');
     expect(npRow).not.toContain('18,00,000');
@@ -320,10 +375,13 @@ describe('Tata / SBFC business proof details', () => {
   it('renders user-entered proof text with line breaks preserved', () => {
     const data = {
       ...fullReport,
-      businessProofDetails: 'GSTIN/UIN: 23AKVPG6612M1ZS\nLegal Name of Business: Mr. Chand Hussain\nTrade Name: Siya Trader',
+      businessProofDetails:
+        'GSTIN/UIN: 23AKVPG6612M1ZS\nLegal Name of Business: Mr. Chand Hussain\nTrade Name: Siya Trader',
     } as PDReportPrintData;
     const html = generateTataCapitalPDReportHTML(data);
-    expect(html).toContain('GSTIN/UIN: 23AKVPG6612M1ZS<br/>Legal Name of Business: Mr. Chand Hussain<br/>Trade Name: Siya Trader');
+    expect(html).toContain(
+      'GSTIN/UIN: 23AKVPG6612M1ZS<br/>Legal Name of Business: Mr. Chand Hussain<br/>Trade Name: Siya Trader',
+    );
   });
   it('falls back to the default proof line when none is given', () => {
     const html = generateSbfcPDReportHTML(fullReport);
@@ -333,7 +391,11 @@ describe('Tata / SBFC business proof details', () => {
 
 describe('Tata / SBFC office/factory infrastructure', () => {
   it('uses the provided infrastructure summary when given', () => {
-    const data = { ...fullReport, factoryInfrastructure: 'Desk, Chairs, CCTV cameras, and other similar assets were observed in the applicant\'s business setup.' } as PDReportPrintData;
+    const data = {
+      ...fullReport,
+      factoryInfrastructure:
+        "Desk, Chairs, CCTV cameras, and other similar assets were observed in the applicant's business setup.",
+    } as PDReportPrintData;
     const html = generateTataCapitalPDReportHTML(data);
     expect(html).toContain('Desk, Chairs, CCTV cameras, and other similar assets were observed');
   });
@@ -345,13 +407,20 @@ describe('Tata / SBFC office/factory infrastructure', () => {
 
 describe('Tata / SBFC report dates', () => {
   it('shows the selected initiation, visit and report dates (formatted DD-MM-YYYY)', () => {
-    const data = { ...fullReport, caseInitiationDate: '2026-10-01', visitDate: '2026-10-05', reportDate: '2026-10-08' } as PDReportPrintData;
+    const data = {
+      ...fullReport,
+      caseInitiationDate: '2026-10-01',
+      visitDate: '2026-10-05',
+      reportDate: '2026-10-08',
+    } as PDReportPrintData;
     const html = generateTataCapitalPDReportHTML(data);
     expect(html).toContain('01-10-2026'); // initiation
     expect(html).toContain('05-10-2026'); // visit
     expect(html).toContain('08-10-2026'); // report
     // The visit date must not stand in for the report date anymore
-    expect(html).not.toContain('>Report date</td>\n            <td style="width:50%; border:none; border-left:1px solid #000;">05-10-2026');
+    expect(html).not.toContain(
+      '>Report date</td>\n            <td style="width:50%; border:none; border-left:1px solid #000;">05-10-2026',
+    );
   });
 });
 
@@ -369,7 +438,10 @@ describe('Ambit / Abhiyan lender name on the report', () => {
 
 describe('Ambit / Abhiyan household expenses note', () => {
   it('uses the user-entered household expenses note from the Waterfall section', () => {
-    const data = { ...fullReport, householdExpensesNotes: '1 earning member; monthly household expenses ₹12,000.' } as PDReportPrintData;
+    const data = {
+      ...fullReport,
+      householdExpensesNotes: '1 earning member; monthly household expenses ₹12,000.',
+    } as PDReportPrintData;
     const html = generateAmbitPDReportHTML(data);
     expect(html).toContain('1 earning member; monthly household expenses ₹12,000.');
   });
@@ -381,7 +453,10 @@ describe('Ambit / Abhiyan household expenses note', () => {
 
 describe('Tata / SBFC sharing pattern', () => {
   it('shows the user-entered sharing pattern for non-proprietorship', () => {
-    const html = generateTataCapitalPDReportHTML({ ...fullReport, sharingPattern: 'Partner A 60% / Partner B 40%' } as PDReportPrintData);
+    const html = generateTataCapitalPDReportHTML({
+      ...fullReport,
+      sharingPattern: 'Partner A 60% / Partner B 40%',
+    } as PDReportPrintData);
     expect(html).toContain('Sharing pattern');
     expect(html).toContain('Partner A 60% / Partner B 40%');
   });
@@ -402,8 +477,10 @@ describe('SBFC distance line', () => {
 
 describe('Ambit electricity plotting by address', () => {
   it('does NOT cross-fill when business and residence addresses differ', () => {
-    const data = { ...fullReport,
-      businessAddress: '12 Market Road, Agra', residenceAddress: '88 Civil Lines, Agra',
+    const data = {
+      ...fullReport,
+      businessAddress: '12 Market Road, Agra',
+      residenceAddress: '88 Civil Lines, Agra',
       businessElectricityDetails: 'Electricity verified (Supplier: UPPCL, Consumer No: B-111), Monthly Bill: ₹3,000',
       residenceElectricityDetails: 'Not provided',
     } as PDReportPrintData;
@@ -413,8 +490,10 @@ describe('Ambit electricity plotting by address', () => {
     expect(html).toContain('UPPCL, Consumer No: B-111'); // business section still shows it
   });
   it('cross-fills when addresses are the same', () => {
-    const data = { ...fullReport,
-      businessAddress: '12 Market Road, Agra', residenceAddress: '12 Market Road, Agra',
+    const data = {
+      ...fullReport,
+      businessAddress: '12 Market Road, Agra',
+      residenceAddress: '12 Market Road, Agra',
       businessElectricityDetails: 'Electricity verified (Supplier: UPPCL, Consumer No: SAME-1), Monthly Bill: ₹2,000',
       residenceElectricityDetails: 'Not provided',
     } as PDReportPrintData;
@@ -434,16 +513,35 @@ describe('Ambit Finvest (Salaried) report', () => {
     loanType: 'LAP',
     businessAddress: 'Tata Motors, Lucknow 226010',
     coApplicants: [{ name: 'Mrs. Meera Yadav', relation: 'Wife', mobileNumber: '9000000000' }],
-    itemizedSales: [{ particulars: 'Income from office', businessNotes: 'Technician since September 2008', monthly: 70000, yearly: 840000 }],
-    itemizedExpenses: [{ particulars: 'Transport Expense', businessNotes: 'As required', monthly: 5000, yearly: 60000 }],
+    itemizedSales: [
+      {
+        particulars: 'Income from office',
+        businessNotes: 'Technician since September 2008',
+        monthly: 70000,
+        yearly: 840000,
+      },
+    ],
+    itemizedExpenses: [
+      { particulars: 'Transport Expense', businessNotes: 'As required', monthly: 5000, yearly: 60000 },
+    ],
     householdExpensesMonthly: 10000,
     householdExpensesNotes: '',
     earningMembersCount: 2,
     officeStaffContacts: [{ name: 'Mr. Dileep Patel', phone: '9935214271', remark: 'Confirmed employment' }],
     parsedCreditReport: {
       accounts: [
-        { applicantName: 'Mr. Shankar Kaushik', accountType: 'Personal Loan', creditGrantor: 'HDFC', instalmentAmount: 1424 },
-        { applicantName: 'Mrs. Meera Yadav', accountType: 'Gold Loan', creditGrantor: 'Muthoot', instalmentAmount: 10594 },
+        {
+          applicantName: 'Mr. Shankar Kaushik',
+          accountType: 'Personal Loan',
+          creditGrantor: 'HDFC',
+          instalmentAmount: 1424,
+        },
+        {
+          applicantName: 'Mrs. Meera Yadav',
+          accountType: 'Gold Loan',
+          creditGrantor: 'Muthoot',
+          instalmentAmount: 10594,
+        },
       ],
     },
   } as unknown as PDReportPrintData;
@@ -469,7 +567,7 @@ describe('Ambit Finvest (Salaried) report', () => {
     expect(text).not.toContain('Gupta Wholesale');
   });
 
-  it('deducts only the applicant\'s share of household expenses', () => {
+  it("deducts only the applicant's share of household expenses", () => {
     expect(text).toContain('two earning members');
     expect(text).toMatch(/Net Profit Per month\(A- B\)\s*65,000\s*7,80,000/);
     expect(text).toMatch(/Less: Existing Household Expenses.*?5,000\s*60,000/);
@@ -478,8 +576,12 @@ describe('Ambit Finvest (Salaried) report', () => {
   });
 
   it('splits CRIF obligations between applicant and co-applicant', () => {
-    expect(text).toContain('The applicant currently has 01 running obligations, the amount of which is Rs. 1,424/- per month.');
-    expect(text).toContain('The co-applicant currently has 01 running obligations, the amount of which is Rs. 10,594/- per month.');
+    expect(text).toContain(
+      'The applicant currently has 01 running obligations, the amount of which is Rs. 1,424/- per month.',
+    );
+    expect(text).toContain(
+      'The co-applicant currently has 01 running obligations, the amount of which is Rs. 10,594/- per month.',
+    );
   });
 });
 
@@ -523,20 +625,35 @@ describe('Abhiyan income sheet: net income after all deductions', () => {
       ...base,
       parsedCreditReport: {
         accounts: [
-          { applicantName: 'Asha Verma', accountType: 'Business Loan', creditGrantor: 'HDFC', instalmentAmount: 5000, status: 'Active' },
-          { applicantName: 'Asha Verma', accountType: 'Gold Loan', creditGrantor: 'Muthoot', instalmentAmount: 3000, status: 'Closed' },
+          {
+            applicantName: 'Asha Verma',
+            accountType: 'Business Loan',
+            creditGrantor: 'HDFC',
+            instalmentAmount: 5000,
+            status: 'Active',
+          },
+          {
+            applicantName: 'Asha Verma',
+            accountType: 'Gold Loan',
+            creditGrantor: 'Muthoot',
+            instalmentAmount: 3000,
+            status: 'Closed',
+          },
         ],
       },
     } as unknown as PDReportPrintData;
     const text = sheet(withCrif);
-    expect(text).toContain('The applicant currently has 01 running obligations, the amount of which is Rs. 5,000/- per month. ( As per CRIF Report )');
+    expect(text).toContain(
+      'The applicant currently has 01 running obligations, the amount of which is Rs. 5,000/- per month. ( As per CRIF Report )',
+    );
     expect(text).toMatch(/Less: Existing EMI.*?5,000\s+60,000/);
     expect(text).toMatch(/Net Disposal Income.*?43,000\s+5,16,000/);
   });
 });
 
 describe('Current obligation entered as loan count + total EMI', () => {
-  const SENTENCE = 'The applicant currently has 3 running obligations, the amount of which is Rs. 42105/- per month. ( As per CRIF Report )';
+  const SENTENCE =
+    'The applicant currently has 3 running obligations, the amount of which is Rs. 42105/- per month. ( As per CRIF Report )';
 
   it('builds the fixed sentence from the two numbers', () => {
     expect(describeCurrentObligation(3, 42105)).toBe(SENTENCE);
@@ -558,7 +675,9 @@ describe('Current obligation entered as loan count + total EMI', () => {
 
   it('Abhiyan/Ambit: prints the sentence in Less: Existing EMI and deducts the entered total', () => {
     const text = visibleText(generateAbhiyanPDReportHTML(entered));
-    expect(text).toMatch(new RegExp('Less: Existing EMI\\s+' + SENTENCE.replace(/[().]/g, '\\$&') + '\\s+42,105\\s+5,05,260'));
+    expect(text).toMatch(
+      new RegExp('Less: Existing EMI\\s+' + SENTENCE.replace(/[().]/g, '\\$&') + '\\s+42,105\\s+5,05,260'),
+    );
     // 90,000 − 42,105 − 12,000
     expect(text).toMatch(/Net Disposal Income.*?35,895\s+4,30,740/);
   });
@@ -572,19 +691,35 @@ describe('Current obligation entered as loan count + total EMI', () => {
   });
 
   it('an explicit "Existing EMI Notes" override still wins where a report supports it', () => {
-    const text = visibleText(generateMoneyboxxPDReportHTML({ ...entered, existingEmiNotes: 'Custom EMI remark' } as PDReportPrintData));
+    const text = visibleText(
+      generateMoneyboxxPDReportHTML({ ...entered, existingEmiNotes: 'Custom EMI remark' } as PDReportPrintData),
+    );
     expect(text).toContain('Custom EMI remark');
   });
 
   it('without entered figures the reports keep their previous behaviour', () => {
-    const { currentObligationCount: _c, currentObligationEmi: _e, ...rest } = entered as unknown as Record<string, unknown>;
-    const text = visibleText(generateAbhiyanPDReportHTML({ ...rest, currentObligationSummary: 'Not provided' } as unknown as PDReportPrintData));
+    const {
+      currentObligationCount: _c,
+      currentObligationEmi: _e,
+      ...rest
+    } = entered as unknown as Record<string, unknown>;
+    const text = visibleText(
+      generateAbhiyanPDReportHTML({
+        ...rest,
+        currentObligationSummary: 'Not provided',
+      } as unknown as PDReportPrintData),
+    );
     expect(text).toContain('Rs. 5,000/- per month. ( As per CRIF Report )');
   });
 });
 
 describe('Report photos by section', () => {
-  const photo = (id: string, category: string, name: string) => ({ id, name, dataUrl: `data:image/png;base64,${id}`, category });
+  const photo = (id: string, category: string, name: string) => ({
+    id,
+    name,
+    dataUrl: `data:image/png;base64,${id}`,
+    category,
+  });
   const photos = [
     photo('k1', 'KYC PHOTOS', 'PAN card'),
     photo('c1', 'Collateral Documents', 'Sale deed'),
@@ -594,24 +729,30 @@ describe('Report photos by section', () => {
 
   it('groups photos in section order, leaving out empty sections', () => {
     const sections = reportPhotoSections(photos);
-    expect(sections.map(s => s.title)).toEqual(['KYC Photos', 'Collateral Documents', 'Other Photos']);
-    expect(sections[1].photos.map(p => p.name)).toEqual(['Sale deed', 'Property tax receipt']);
+    expect(sections.map((s) => s.title)).toEqual(['KYC Photos', 'Collateral Documents', 'Other Photos']);
+    expect(sections[1].photos.map((p) => p.name)).toEqual(['Sale deed', 'Property tax receipt']);
   });
 
   it('lets a lender rename a section', () => {
-    expect(reportPhotoSections([photo('b1', 'BUSINESS VISIT PHOTO', 'Desk')], { 'BUSINESS VISIT PHOTO': 'Office Visit Photos' })[0].title)
-      .toBe('Office Visit Photos');
+    expect(
+      reportPhotoSections([photo('b1', 'BUSINESS VISIT PHOTO', 'Desk')], {
+        'BUSINESS VISIT PHOTO': 'Office Visit Photos',
+      })[0].title,
+    ).toBe('Office Visit Photos');
   });
 
-  it.each(Object.entries(ALL_TEMPLATES))('%s prints only the sections that have photos, with their names', (_name, generate) => {
-    const text = visibleText(generate({ ...fullReport, photos } as PDReportPrintData));
-    expect(text).toMatch(/KYC Photos/i);
-    expect(text).toContain('Collateral Documents');
-    expect(text).not.toMatch(/Residence Visit Photos/i);
-    expect(text).not.toMatch(/Collateral Photos/i);
-    const html = generate({ ...fullReport, photos } as PDReportPrintData);
-    for (const p of photos) expect(html).toContain(p.dataUrl);
-  });
+  it.each(Object.entries(ALL_TEMPLATES))(
+    '%s prints only the sections that have photos, with their names',
+    (_name, generate) => {
+      const text = visibleText(generate({ ...fullReport, photos } as PDReportPrintData));
+      expect(text).toMatch(/KYC Photos/i);
+      expect(text).toContain('Collateral Documents');
+      expect(text).not.toMatch(/Residence Visit Photos/i);
+      expect(text).not.toMatch(/Collateral Photos/i);
+      const html = generate({ ...fullReport, photos } as PDReportPrintData);
+      for (const p of photos) expect(html).toContain(p.dataUrl);
+    },
+  );
 
   it.each(Object.entries(ALL_TEMPLATES))('%s prints no photo section when there are no photos', (_name, generate) => {
     const text = visibleText(generate({ ...fullReport, photos: [] } as PDReportPrintData));

@@ -639,6 +639,11 @@ function generateCapitalPDReportHTML(data: PDReportPrintData, lenderFullName: st
       <td colspan="2" class="bold">Neighbor Feedback</td>
       <td colspan="2">${data.businessNeighborFeedback || 'Neighbour verification was conducted, wherein the neighbours confirmed that the applicant has been engaged in the stated business for the past approximately 18–20 years. The overall feedback received regarding the applicant and his work was positive.'}</td>
     </tr>
+    ${data.feedbackCallNote ? `
+    <tr>
+      <td colspan="2" class="bold">Feedback Call</td>
+      <td colspan="2">${data.feedbackCallNote}</td>
+    </tr>` : ''}
     <tr>
       <td colspan="2" class="bold">Business Status</td>
       <td colspan="2">${data.businessStatus || caseStatus || 'Recommended'}</td>

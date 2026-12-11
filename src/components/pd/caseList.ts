@@ -22,6 +22,23 @@ function caseTimestamp(app: GalleryApplicant): number {
   return isNaN(time) ? 0 : time;
 }
 
+// Month filter goes by when the case was created; older records fall back to their visit/report dates
+const CASE_MONTH_FIELDS = ['createdAt', 'dateOfVisit', 'visitDate', 'reportDate', 'updatedAt'] as const;
+
+/** "2026-12" for the case's month in local time; '' when no date field holds a valid date. */
+export function caseMonth(app: GalleryApplicant): string {
+  for (const field of CASE_MONTH_FIELDS) {
+    const date = new Date(String(app[field] || ''));
+    if (app[field] && !isNaN(date.getTime()))
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+/** "Dec 2026" for "2026-12". */
+export const formatCaseMonth = (month: string) =>
+  new Date(`${month}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+
 /** Most recently updated first; ties broken by application number, then id. */
 export function sortLatestFirst<T extends GalleryApplicant>(list: T[]): T[] {
   return [...list].sort((a, b) => {

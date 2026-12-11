@@ -320,6 +320,7 @@ export function generateAmbitSalariedPDReportHTML(data: PDReportPrintData): stri
     <tr><td colspan="2" class="label">Current Obligation</td><td colspan="4">${isProvided(data.currentObligationSummary) ? data.currentObligationSummary : 'As per the applicant, no loan is currently running in his name.'}</td></tr>
     <tr><td colspan="2" class="label">Staff Name</td><td colspan="4">${orDash(data.businessNeighborName)}</td></tr>
     <tr><td colspan="2" class="label">Staff Feedback</td><td colspan="4">${orDash(data.businessNeighborFeedback)}</td></tr>
+    ${data.feedbackCallNote ? `<tr><td colspan="2" class="label">Feedback Call</td><td colspan="4">${data.feedbackCallNote}</td></tr>` : ''}
     <tr><td colspan="2" class="label">Business Status</td><td colspan="4">${data.businessStatus || caseStatus}</td></tr>
   </table>
 

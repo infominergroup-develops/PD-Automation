@@ -796,6 +796,11 @@ ${execHeaderLogoHTML(data)}
       <td colspan="2" class="bold">Neighbor Feedback</td>
       <td colspan="5">${data.businessNeighborFeedback || 'Not Provided'}</td>
     </tr>
+    ${data.feedbackCallNote ? `
+    <tr>
+      <td colspan="2" class="bold">Feedback Call</td>
+      <td colspan="5">${data.feedbackCallNote}</td>
+    </tr>` : ''}
     <tr>
       <td colspan="2" class="bold">Business Status</td>
       <td colspan="5">${data.businessStatus || data.statusOfCase || 'Recommended'}</td>

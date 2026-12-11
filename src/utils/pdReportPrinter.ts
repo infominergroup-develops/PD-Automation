@@ -397,6 +397,8 @@ export interface PDReportPrintData {
   businessElectricityDetails?: string;
   businessNeighborName?: string;
   businessNeighborFeedback?: string;
+  /** Feedback call outcome; set only for Moneyboxx, Moneyboxx LAP, Ambit and Abhiyan. */
+  feedbackCallNote?: string;
   businessStatus?: string;
 
   // Financial Waterfall & Assessment of Monthly Income
