@@ -108,6 +108,8 @@ export function generateMoneyboxxLapPDReportHTML(data: PDReportPrintData): strin
   const residenceGpsCoords = data.residenceGpsCoords || data.businessGpsCoords || '';
 
   // Collateral property details
+  // "No" on the form drops every collateral row; older cases without the flag still print it
+  const showCollateral = data.hasCollateral !== false;
   const collateralPropertyType = data.collateralPropertyType || 'The property type is residential';
   const collateralArea = data.collateralPropertyArea || 'The property area is approximately 800-900 sq. feet (as per verbal confirmation)';
   const collateralUsage = data.collateralPropertyUsage || 'This property is used for residential purposes.';
@@ -369,10 +371,12 @@ export function generateMoneyboxxLapPDReportHTML(data: PDReportPrintData): strin
       <td colspan="3" style="border: 1px solid #000; padding: 5px 8px;">${address}</td>
     </tr>
     `).join('')}
+    ${showCollateral ? `
     <tr>
       <td style="border: 1px solid #000; padding: 5px 8px;">Address of the collateral property</td>
       <td colspan="3" style="border: 1px solid #000; padding: 5px 8px;">${collateralAddress}</td>
     </tr>
+    ` : ''}
     <tr>
       <td style="border: 1px solid #000; padding: 5px 8px;">Met person during visit time.</td>
       <td colspan="3" style="border: 1px solid #000; padding: 5px 8px;">${metPerson}</td>
@@ -475,6 +479,7 @@ export function generateMoneyboxxLapPDReportHTML(data: PDReportPrintData): strin
     </tr>
   </table>
 
+  ${showCollateral ? `
   <!-- ==================== PAGE 3 ==================== -->
   <div class="page-break"></div>
 
@@ -505,6 +510,7 @@ export function generateMoneyboxxLapPDReportHTML(data: PDReportPrintData): strin
       <td style="border: 1px solid #000; padding: 5px 8px;">${collateralValuation}</td>
     </tr>
   </table>
+  ` : ''}
 
   <!-- ==================== PAGE 4 ==================== -->
   <div class="page-break"></div>

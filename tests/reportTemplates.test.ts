@@ -149,6 +149,14 @@ describe('Moneyboxx LAP report', () => {
     const text = visibleText(generateMoneyboxxLapPDReportHTML({ ...fullReport, staffCount: '4' }));
     expect(text).toContain('The business employs 4 staff members.');
   });
+
+  it('leaves out every collateral row when collateral is No', () => {
+    const withCollateral = visibleText(generateMoneyboxxLapPDReportHTML({ ...fullReport, hasCollateral: true }));
+    expect(withCollateral).toContain('Collateral Property details');
+    const text = visibleText(generateMoneyboxxLapPDReportHTML({ ...fullReport, hasCollateral: false }));
+    expect(text).not.toContain('Collateral Property details');
+    expect(text).not.toContain('Address of the collateral property');
+  });
 });
 
 describe('toReportContacts', () => {
