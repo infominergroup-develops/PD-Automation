@@ -143,7 +143,7 @@ export function generateGodrejPDReportHTML(data: PDReportPrintData): string {
     </tr>
     <tr>
       <td class="bg-green">Final Recommendation</td>
-      <td class="bg-red">Positive</td>
+      <td class="bg-red">${data.finalStatus || 'POSITIVE'}</td>
       <td class="bg-green">PD done by</td>
       <td colspan="3">${data.executiveName || ''}</td>
     </tr>

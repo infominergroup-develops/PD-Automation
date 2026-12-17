@@ -126,6 +126,14 @@ describe.each(Object.entries(TEMPLATES).filter(([name]) => name !== 'godrej'))(
   },
 );
 
+describe('Godrej report', () => {
+  it('prints the chosen final status as the recommendation', () => {
+    const text = visibleText(generateGodrejPDReportHTML({ ...fullReport, finalStatus: 'REFER TO CREDIT' }));
+    expect(text).toContain('Final Recommendation REFER TO CREDIT');
+    expect(text).toContain('Final Status REFER TO CREDIT');
+  });
+});
+
 describe('Tata Capital / SBFC report', () => {
   it.each([
     ['tata', generateTataCapitalPDReportHTML],

@@ -230,12 +230,16 @@ const RECOMMENDATION_STATUSES = ['Recommended', 'Not Recommended', 'Recommended 
 const POSITIVE_NEGATIVE_STATUSES = ['Positive', 'Negative', 'Refer to Credit', 'Fraud'];
 // IndusInd Bank's format lists exactly these three outcomes
 const INDUSIND_STATUSES = ['Recommended', 'Not Recommended', 'Fraud'];
+// Godrej's format grades a case Positive / Negative / Refer to Credit
+const GODREJ_STATUSES = ['Positive', 'Negative', 'Refer to Credit'];
 const getCaseStatusOptions = (clientId?: string) =>
   clientId === 'indusind'
     ? INDUSIND_STATUSES
-    : POSITIVE_NEGATIVE_STATUS_CLIENTS.includes(clientId || '')
-      ? POSITIVE_NEGATIVE_STATUSES
-      : RECOMMENDATION_STATUSES;
+    : clientId === 'godrej'
+      ? GODREJ_STATUSES
+      : POSITIVE_NEGATIVE_STATUS_CLIENTS.includes(clientId || '')
+        ? POSITIVE_NEGATIVE_STATUSES
+        : RECOMMENDATION_STATUSES;
 
 const ITEMIZED_UNITS = ['Litre', 'Kg', 'Piece', 'Box', 'Dozen', 'Quintal', 'Ton'];
 
@@ -1533,10 +1537,11 @@ export const PDToolView: React.FC<PDToolViewProps> = ({ currentUser, selectedCli
   const caseStatusOptions = getCaseStatusOptions(selectedClient?.id);
   useEffect(() => {
     if (caseStatusOptions.includes(statusOfCase)) return;
-    const otherOptions =
-      caseStatusOptions === POSITIVE_NEGATIVE_STATUSES ? RECOMMENDATION_STATUSES : POSITIVE_NEGATIVE_STATUSES;
-    const idx = otherOptions.indexOf(statusOfCase);
-    handleStatusChange(caseStatusOptions[idx >= 0 ? idx : 0]);
+    // Same position maps across lists: Recommended ↔ Positive, Not Recommended ↔ Negative
+    const idx = [RECOMMENDATION_STATUSES, POSITIVE_NEGATIVE_STATUSES]
+      .map((list) => list.indexOf(statusOfCase))
+      .find((i) => i >= 0);
+    handleStatusChange(caseStatusOptions[idx ?? 0] ?? caseStatusOptions[0]);
   }, [caseStatusOptions, statusOfCase]);
 
   const [hasAdditionalBusiness, setHasAdditionalBusiness] = useState(false);
@@ -4341,6 +4346,7 @@ Income Estimation: The business generates an assessed monthly revenue of approxi
                     >
                       <option value="POSITIVE">POSITIVE</option>
                       <option value="NEGATIVE">NEGATIVE</option>
+                      <option value="REFER TO CREDIT">REFER TO CREDIT</option>
                     </select>
                   </Field>
                 </div>
